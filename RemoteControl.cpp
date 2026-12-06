@@ -42,12 +42,28 @@ m_host(host),
 m_command(REMOTE_COMMAND::NONE),
 m_args(),
 m_xlxNumber(),
-m_xlxModule(0)
+m_xlxModule(0),
+m_network(0U)
 {
 }
 
 CRemoteControl::~CRemoteControl()
 {
+}
+
+// parseNetwork reads "net<n>", n from 1: the DMR networks in the order
+// the .ini file has them.
+bool CRemoteControl::parseNetwork(const std::string& arg)
+{
+	if (arg.length() < 4U || arg.length() > 6U || arg.compare(0U, 3U, "net") != 0)
+		return false;
+
+	std::string number = arg.substr(3U);
+	if (number.find_first_not_of("0123456789") != std::string::npos || number.at(0U) == '0')
+		return false;
+
+	m_network = (unsigned int)std::atoi(number.c_str());
+	return true;
 }
 
 REMOTE_COMMAND CRemoteControl::processCommand(const std::string& command)
@@ -74,33 +90,17 @@ REMOTE_COMMAND CRemoteControl::processCommand(const std::string& command)
 	}
 
 	if (m_args.at(0U) == "enable" && m_args.size() >= ENABLE_ARGS) {
-		if (m_args.at(1U) == "net1")
-			m_command = REMOTE_COMMAND::ENABLE_NETWORK1;
-		else if (m_args.at(1U) == "net2")
-			m_command = REMOTE_COMMAND::ENABLE_NETWORK2;
-		else if (m_args.at(1U) == "net3")
-			m_command = REMOTE_COMMAND::ENABLE_NETWORK3;
-		else if (m_args.at(1U) == "net4")
-			m_command = REMOTE_COMMAND::ENABLE_NETWORK4;
-		else if (m_args.at(1U) == "net5")
-			m_command = REMOTE_COMMAND::ENABLE_NETWORK5;
-		else if (m_args.at(1U) == "xlx")
+		if (m_args.at(1U) == "xlx")
 			m_command = REMOTE_COMMAND::ENABLE_XLX;
+		else if (parseNetwork(m_args.at(1U)))
+			m_command = REMOTE_COMMAND::ENABLE_NETWORK;
 		else
 			replyStr = "KO";
 	} else if (m_args.at(0U) == "disable" && m_args.size() >= DISABLE_ARGS) {
-		if (m_args.at(1U) == "net1")
-			m_command = REMOTE_COMMAND::DISABLE_NETWORK1;
-		else if (m_args.at(1U) == "net2")
-			m_command = REMOTE_COMMAND::DISABLE_NETWORK2;
-		else if (m_args.at(1U) == "net3")
-			m_command = REMOTE_COMMAND::DISABLE_NETWORK3;
-		else if (m_args.at(1U) == "net4")
-			m_command = REMOTE_COMMAND::DISABLE_NETWORK4;
-		else if (m_args.at(1U) == "net5")
-			m_command = REMOTE_COMMAND::DISABLE_NETWORK5;
-		else if (m_args.at(1U) == "xlx")
+		if (m_args.at(1U) == "xlx")
 			m_command = REMOTE_COMMAND::DISABLE_XLX;
+		else if (parseNetwork(m_args.at(1U)))
+			m_command = REMOTE_COMMAND::DISABLE_NETWORK;
 		else
 			replyStr = "KO";
 	} else if (m_args.at(0U) == "link" && m_args.size() >= LINK_ARGS && m_args.at(1U) == "xlx") {
@@ -175,6 +175,11 @@ REMOTE_COMMAND CRemoteControl::processCommand(const std::string& command)
 std::string CRemoteControl::getXLXNumber() const
 {
 	return m_xlxNumber;
+}
+
+unsigned int CRemoteControl::getNetwork() const
+{
+	return m_network;
 }
 
 char CRemoteControl::getXLXModule() const

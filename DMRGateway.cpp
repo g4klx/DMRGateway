@@ -1529,78 +1529,24 @@ void CDMRGateway::remoteControl(const std::string& commandStr)
 
 	REMOTE_COMMAND command = m_remoteControl->processCommand(commandStr);
 	switch (command) {
-		//!!TODO: make command with argument to remove networks limit
-		case REMOTE_COMMAND::ENABLE_NETWORK1:
-			if (m_dmrNetworkCount < 1) break;
-			processEnableCommand(m_dmrNetworks[0], "DMR Network 1", m_networkEnabled[0], true);
+		case REMOTE_COMMAND::ENABLE_NETWORK: {
+			unsigned int n = m_remoteControl->getNetwork();
+			if (n < 1U || n > m_dmrNetworkCount) break;
+			processEnableCommand(m_dmrNetworks[n - 1U], "DMR Network " + std::to_string(n), m_networkEnabled[n - 1U], true);
 			break;
-		case REMOTE_COMMAND::ENABLE_NETWORK2:
-			if (m_dmrNetworkCount < 2) break;
-			processEnableCommand(m_dmrNetworks[1], "DMR Network 2", m_networkEnabled[1], true);
-			break;
-		case REMOTE_COMMAND::ENABLE_NETWORK3:
-			if (m_dmrNetworkCount < 3) break;
-			processEnableCommand(m_dmrNetworks[2], "DMR Network 3", m_networkEnabled[2], true);
-			break;
-		case REMOTE_COMMAND::ENABLE_NETWORK4:
-			if (m_dmrNetworkCount < 4) break;
-			processEnableCommand(m_dmrNetworks[3], "DMR Network 4", m_networkEnabled[3], true);
-			break;
-		case REMOTE_COMMAND::ENABLE_NETWORK5:
-			if (m_dmrNetworkCount < 5) break;
-			processEnableCommand(m_dmrNetworks[4], "DMR Network 5", m_networkEnabled[4], true);
-			break;
-		case REMOTE_COMMAND::ENABLE_NETWORK6:
-			if (m_dmrNetworkCount < 6) break;
-			processEnableCommand(m_dmrNetworks[5], "DMR Network 6", m_networkEnabled[5], true);
-			break;
-		case REMOTE_COMMAND::ENABLE_NETWORK7:
-			if (m_dmrNetworkCount < 7) break;
-			processEnableCommand(m_dmrNetworks[6], "DMR Network 7", m_networkEnabled[6], true);
-			break;
-		case REMOTE_COMMAND::ENABLE_NETWORK8:
-			if (m_dmrNetworkCount < 8) break;
-			processEnableCommand(m_dmrNetworks[7], "DMR Network 8", m_networkEnabled[7], true);
-			break;
+		}
 		case REMOTE_COMMAND::ENABLE_XLX:
 			if (m_xlxVoice != nullptr) {
 				m_xlxVoice->reset();
 			}
 			processEnableCommand(m_xlxNetwork, "XLX Network", m_networkXlxEnabled, true);
 			break;
-		//!!TODO: make command with argument to remove networks limit
-		case REMOTE_COMMAND::DISABLE_NETWORK1:
-			if (m_dmrNetworkCount < 1) break;
-			processEnableCommand(m_dmrNetworks[0], "DMR Network 1", m_networkEnabled[0], false);
+		case REMOTE_COMMAND::DISABLE_NETWORK: {
+			unsigned int n = m_remoteControl->getNetwork();
+			if (n < 1U || n > m_dmrNetworkCount) break;
+			processEnableCommand(m_dmrNetworks[n - 1U], "DMR Network " + std::to_string(n), m_networkEnabled[n - 1U], false);
 			break;
-		case REMOTE_COMMAND::DISABLE_NETWORK2:
-			if (m_dmrNetworkCount < 2) break;
-			processEnableCommand(m_dmrNetworks[1], "DMR Network 2", m_networkEnabled[1], false);
-			break;
-		case REMOTE_COMMAND::DISABLE_NETWORK3:
-			if (m_dmrNetworkCount < 3) break;
-			processEnableCommand(m_dmrNetworks[2], "DMR Network 3", m_networkEnabled[2], false);
-			break;
-		case REMOTE_COMMAND::DISABLE_NETWORK4:
-			if (m_dmrNetworkCount < 4) break;
-			processEnableCommand(m_dmrNetworks[3], "DMR Network 4", m_networkEnabled[3], false);
-			break;
-		case REMOTE_COMMAND::DISABLE_NETWORK5:
-			if (m_dmrNetworkCount < 5) break;
-			processEnableCommand(m_dmrNetworks[4], "DMR Network 5", m_networkEnabled[4], false);
-			break;
-		case REMOTE_COMMAND::DISABLE_NETWORK6:
-			if (m_dmrNetworkCount < 6) break;
-			processEnableCommand(m_dmrNetworks[5], "DMR Network 6", m_networkEnabled[5], false);
-			break;
-		case REMOTE_COMMAND::DISABLE_NETWORK7:
-			if (m_dmrNetworkCount < 7) break;
-			processEnableCommand(m_dmrNetworks[6], "DMR Network 7", m_networkEnabled[6], false);
-			break;
-		case REMOTE_COMMAND::DISABLE_NETWORK8:
-			if (m_dmrNetworkCount < 8) break;
-			processEnableCommand(m_dmrNetworks[7], "DMR Network 8", m_networkEnabled[7], false);
-			break;
+		}
 		case REMOTE_COMMAND::DISABLE_XLX:
 			processEnableCommand(m_xlxNetwork, "XLX Network", m_networkXlxEnabled, false);
 			break;
