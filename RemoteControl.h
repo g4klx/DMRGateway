@@ -23,24 +23,9 @@
 #include <string>
 
 enum class REMOTE_COMMAND {
-	//!!TODO: make command with argument to remove networks limit
-	ENABLE_NETWORK1,
-	ENABLE_NETWORK2,
-	ENABLE_NETWORK3,
-	ENABLE_NETWORK4,
-	ENABLE_NETWORK5,
-	ENABLE_NETWORK6,
-	ENABLE_NETWORK7,
-	ENABLE_NETWORK8,
+	ENABLE_NETWORK,
 	ENABLE_XLX,
-	DISABLE_NETWORK1,
-	DISABLE_NETWORK2,
-	DISABLE_NETWORK3,
-	DISABLE_NETWORK4,
-	DISABLE_NETWORK5,
-	DISABLE_NETWORK6,
-	DISABLE_NETWORK7,
-	DISABLE_NETWORK8,
+	DISABLE_NETWORK,
 	DISABLE_XLX,
 	LINK_XLX,
 	UNLINK_XLX,
@@ -61,13 +46,17 @@ public:
 
 	std::string getXLXNumber() const;
 	char        getXLXModule() const;
+	unsigned int getNetwork() const;
 
 private:
+	bool parseNetwork(const std::string& arg);
+
 	CDMRGateway*             m_host;
 	REMOTE_COMMAND           m_command;
 	std::vector<std::string> m_args;
 	std::string              m_xlxNumber;
 	char                     m_xlxModule;
+	unsigned int             m_network;
 };
 
 #endif
