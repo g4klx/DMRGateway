@@ -1,5 +1,5 @@
 /*
- *   Copyright (C) 2015,2016,2017,2018,2020,2021,2023,2025 by Jonathan Naylor G4KLX
+ *   Copyright (C) 2015,2016,2017,2018,2020,2021,2023,2025,2026 by Jonathan Naylor G4KLX
  *   Copyright (C) 2025,2026 by Adrian Musceac YO8RZZ
  *
  *   This program is free software; you can redistribute it and/or modify
@@ -149,10 +149,10 @@ bool CDMRNetwork::open()
 
 void CDMRNetwork::enable(bool enabled)
 {
-        if (!enabled && m_enabled)
-                m_rxData.clear();
+	if (!enabled && m_enabled)
+		m_rxData.clear();
 
-        m_enabled = enabled;
+	m_enabled = enabled;
 }
 
 bool CDMRNetwork::read(CDMRData& data)
@@ -169,9 +169,9 @@ bool CDMRNetwork::read(CDMRData& data)
 	m_rxData.getData(m_buffer, length);
 
 	if ((::memcmp(m_buffer, "DMRT", 4U) == 0) && m_trunkingEnabled) { // DMRT protocol messages
-		if(data.setMessage(m_buffer, length)) {
+		if (data.setMessage(m_buffer, length))
 			return true;
-		}
+
 		return false;
 	}
 
@@ -224,7 +224,7 @@ bool CDMRNetwork::read(CDMRData& data)
 		data.setN(n);
 	}
 
-	if((length == HOMEBREW_TRUNKING_DATA_PACKET_LENGTH) && m_trunkingEnabled) {
+	if ((length == HOMEBREW_TRUNKING_DATA_PACKET_LENGTH) && m_trunkingEnabled) {
 		unsigned char uuid[16];
 		::memset(uuid, 0, 16U);
 		::memcpy(uuid, m_buffer + 55U, 16U);
@@ -239,19 +239,22 @@ bool CDMRNetwork::write(const CDMRData& data)
 	if (m_status != STATUS::RUNNING)
 		return false;
 
-	if(data.getMessageFlag() && m_trunkingEnabled) { // used by the DMRT protocol messages
+	if (data.getMessageFlag() && m_trunkingEnabled) { // used by the DMRT protocol messages
 		unsigned int message_size = data.getMessageSize();
 		if ((message_size < 1U) || (message_size > 255U))
 			return false;
+
 		unsigned char buffer[255U];
 		::memset(buffer, 0x00U, 255U);
 		unsigned int length = data.getMessage(buffer);
+
 		if (m_debug)
 			CUtils::dump(1U, "Message to Network Transmitted", buffer, length);
 
 		write(buffer, length);
 		return true;
 	}
+
 	const unsigned int buffer_size = m_trunkingEnabled ? HOMEBREW_TRUNKING_DATA_PACKET_LENGTH : HOMEBREW_DATA_PACKET_LENGTH;
 	unsigned char buffer[HOMEBREW_TRUNKING_DATA_PACKET_LENGTH];
 	::memset(buffer, 0x00U, HOMEBREW_TRUNKING_DATA_PACKET_LENGTH);
@@ -300,7 +303,7 @@ bool CDMRNetwork::write(const CDMRData& data)
 
 	buffer[54U] = data.getRSSI();
 
-	if(m_trunkingEnabled) {
+	if (m_trunkingEnabled) {
 		unsigned char uuid[16U];
 		data.getUUID(uuid);
 		::memcpy(buffer + 55U, uuid, 16U);
@@ -389,7 +392,7 @@ void CDMRNetwork::close(bool sayGoodbye)
 
 	if (sayGoodbye && (m_status == STATUS::RUNNING)) {
 		unsigned char buffer[9U];
-		if(m_trunkingEnabled)
+		if (m_trunkingEnabled)
 			::memcpy(buffer + 0U, "DTCCL", 5U);
 		else
 			::memcpy(buffer + 0U, "RPTCL", 5U);
@@ -443,10 +446,19 @@ void CDMRNetwork::clock(unsigned int ms)
 			if (m_debug)
 				CUtils::dump(1U, "Network Received", m_buffer, length);
 
-			if (m_enabled && ((length == HOMEBREW_DATA_PACKET_LENGTH) || (length == HOMEBREW_TRUNKING_DATA_PACKET_LENGTH))) {
-				unsigned char len = length;
-				m_rxData.addData(&len, 1U);
-				m_rxData.addData(m_buffer, len);
+			if (m_enabled) {
+				// Convert original 53 byte DMRD data to 55 byte DMRD data
+				if (length == (HOMEBREW_DATA_PACKET_LENGTH - 2U)) {
+					m_buffer[53U] = 0U;
+					m_buffer[54U] = 0U;
+					length = HOMEBREW_DATA_PACKET_LENGTH;
+				}
+
+				if ((length == HOMEBREW_DATA_PACKET_LENGTH) || (length == HOMEBREW_TRUNKING_DATA_PACKET_LENGTH)) {
+					unsigned char len = length;
+					m_rxData.addData(&len, 1U);
+					m_rxData.addData(m_buffer, len);
+				}
 			}
 		} else if (::memcmp(m_buffer, "MSTNAK",  6U) == 0) {
 			if (m_status == STATUS::RUNNING) {
@@ -548,6 +560,7 @@ void CDMRNetwork::clock(unsigned int ms)
 					m_timeoutTimer.start();
 					m_retryTimer.start();
 					break;
+
 				case STATUS::WAITING_AUTHORISATION:
 					LogDebug("%s, Sending DTC configuration", m_name.c_str());
 					writeConfig();
@@ -555,8 +568,8 @@ void CDMRNetwork::clock(unsigned int ms)
 					m_timeoutTimer.start();
 					m_retryTimer.start();
 					break;
-				case STATUS::WAITING_CONFIG:
-				{
+
+				case STATUS::WAITING_CONFIG: {
 					if (m_options.empty()) {
 						LogMessage("%s, Logged into the master via DTC protocol successfully", m_name.c_str());
 						m_status = STATUS::RUNNING;
@@ -578,8 +591,8 @@ void CDMRNetwork::clock(unsigned int ms)
 					m_retryTimer.start();
 					break;
 				}
-				case STATUS::WAITING_OPTIONS:
-				{
+
+				case STATUS::WAITING_OPTIONS: {
 					LogMessage("%s, Logged into the master via DTC protocol successfully", m_name.c_str());
 					m_status = STATUS::RUNNING;
 					const unsigned char len = 5U;
@@ -595,6 +608,7 @@ void CDMRNetwork::clock(unsigned int ms)
 					m_retryTimer.start();
 					break;
 				}
+
 				default:
 					break;
 			}
@@ -660,10 +674,12 @@ void CDMRNetwork::clock(unsigned int ms)
 bool CDMRNetwork::writeLogin()
 {
 	unsigned char buffer[8U];
-	if(m_trunkingEnabled)
+
+	if (m_trunkingEnabled)
 		::memcpy(buffer + 0U, "DTCL", 4U);
 	else
 		::memcpy(buffer + 0U, "RPTL", 4U);
+
 	::memcpy(buffer + 4U, m_id, 4U);
 
 	return write(buffer, 8U);
@@ -679,10 +695,12 @@ bool CDMRNetwork::writeAuthorisation()
 		in[i + sizeof(uint32_t)] = m_password.at(i);
 
 	unsigned char out[40U];
-	if(m_trunkingEnabled)
+
+	if (m_trunkingEnabled)
 		::memcpy(out + 0U, "DTCK", 4U);
 	else
 		::memcpy(out + 0U, "RPTK", 4U);
+
 	::memcpy(out + 4U, m_id, 4U);
 
 	CSHA256 sha256;
@@ -696,10 +714,12 @@ bool CDMRNetwork::writeAuthorisation()
 bool CDMRNetwork::writeOptions()
 {
 	char buffer[300U];
-	if(m_trunkingEnabled)
+
+	if (m_trunkingEnabled)
 		::memcpy(buffer + 0U, "DTCO", 4U);
 	else
 		::memcpy(buffer + 0U, "RPTO", 4U);
+
 	::memcpy(buffer + 4U, m_id, 4U);
 	::strcpy(buffer + 8U, m_options.c_str());
 
@@ -709,10 +729,12 @@ bool CDMRNetwork::writeOptions()
 bool CDMRNetwork::writeConfig()
 {
 	char buffer[400U];
-	if(m_trunkingEnabled)
+
+	if (m_trunkingEnabled)
 		::memcpy(buffer + 0U, "DTCC", 4U);
 	else
 		::memcpy(buffer + 0U, "RPTC", 4U);
+
 	::memcpy(buffer + 4U, m_id, 4U);
 	::memcpy(buffer + 8U, m_configData, m_configLen);
 
@@ -725,10 +747,12 @@ bool CDMRNetwork::writeConfig()
 bool CDMRNetwork::writePing()
 {
 	unsigned char buffer[11U];
-	if(m_trunkingEnabled)
+
+	if (m_trunkingEnabled)
 		::memcpy(buffer + 0U, "DTCPING", 7U);
 	else
 		::memcpy(buffer + 0U, "RPTPING", 7U);
+
 	::memcpy(buffer + 7U, m_id, 4U);
 
 	return write(buffer, 11U);
